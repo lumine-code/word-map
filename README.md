@@ -8,7 +8,7 @@ Type a short trigger such as `a` or `sqrt`, press the convert key, and it is rep
 
 - **Greek letters**: the built-in mapping converts latin letters to their greek counterparts and back.
 - **Symbols**: multi-character triggers for symbols, e.g. `sqrt` → `√`, `(C)` → `©`, `...` → `…`.
-- **Custom mapping**: user rules extend or overwrite the built-in mapping.
+- **Custom mapping**: add a trigger and its replacement from **Packages > Word Map > Add Mapping…** to extend or override the built-in mapping.
 - **Multi-cursor**: every selection converts independently.
 - **Snippet independent**: the conversion works outside the snippets system with its own convert key.
 
@@ -21,6 +21,10 @@ Type a short trigger such as `a` or `sqrt`, press the convert key, and it is rep
 To install `word-map` search for it in the Install pane of the Lumine settings, or run the command `lumine --install lumine-code/word-map`.
 
 ## Commands
+
+Commands available in `lumine-workspace`:
+
+- `word-map:add-mapping`: save a custom trigger and replacement in Custom Mapping.
 
 Commands available in `lumine-text-editor:not([mini]):not([readonly])`:
 

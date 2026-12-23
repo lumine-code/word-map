@@ -23,6 +23,30 @@ describe("word-map", () => {
     }
   });
 
+  it("adds a custom mapping and rejects duplicate triggers", async () => {
+    jasmine.attachToDOM(lumine.workspace.getElement());
+    const add = async () => {
+      await lumine.commands.dispatch(lumine.workspace.getElement(), "word-map:add-mapping");
+      return lumine.workspace
+        .getModalPanels()
+        .find((panel) => panel.isVisible())
+        .getItem();
+    };
+    const dialog = await add();
+    await dialog.setValues({ trigger: "star", replacement: "★" });
+    dialog.confirm();
+    expect(lumine.config.get("word-map.customMAP")).toBe("star:★");
+    editor.setText("star");
+    editor.selectAll();
+    await lumine.commands.dispatch(editorElement, "word-map:selected");
+    expect(editor.getText()).toBe("★");
+    const again = await add();
+    await again.setValues({ trigger: "star", replacement: "*" });
+    again.confirm();
+    expect(lumine.config.get("word-map.customMAP")).toBe("star:★");
+    await again.destroy();
+  });
+
   describe("word-map:auto", () => {
     it("converts the single character before the cursor when nothing is selected", () => {
       editor.setText("a");

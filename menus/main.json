@@ -22,6 +22,7 @@
         {
           "label": "Word Map",
           "submenu": [
+            { "label": "Add Mapping…", "command": "word-map:add-mapping" },
             { "label": "Map Character or Selection", "command": "word-map:auto" },
             { "label": "Map Selection", "command": "word-map:selected" },
             {
