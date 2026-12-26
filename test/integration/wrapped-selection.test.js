@@ -43,9 +43,8 @@ describe("Word Map logical selected lines", () => {
     editor.selectAll();
     lumine.commands.dispatch(element, "word-map:selected");
     assert.equal(editor.getText(), "abc\ndef");
-    assert.deepEqual(
-      lumine.notifications.addWarning.mock.calls.map((call) => call.arguments),
-      [["The multiline selection is not supported"]],
-    );
+    assert.deepEqual(globalThis.callArgs(lumine.notifications.addWarning), [
+      ["The multiline selection is not supported"],
+    ]);
   });
 });
