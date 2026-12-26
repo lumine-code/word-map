@@ -110,6 +110,36 @@ describe("word-map", () => {
   });
 
   describe("custom mapping", () => {
+    it("checks the longest key only once across a multi-selection and keeps one undo step", () => {
+      lumine.config.set("word-map.customMAP", "long-key:Ω, a:@");
+      const original = mainModule.customMAP;
+      let passes = 0;
+      mainModule.customMAP = new Proxy(original, {
+        ownKeys(target) {
+          passes++;
+          return Reflect.ownKeys(target);
+        },
+      });
+      try {
+        const words = ["a", "long-key", "sqrt", "a"];
+        editor.setText(words.join("\n"));
+        editor.setSelectedBufferRanges(
+          words.map((word, row) => [
+            [row, 0],
+            [row, word.length],
+          ]),
+        );
+        editor.getBuffer().clearUndoStack();
+        lumine.commands.dispatch(editorElement, "word-map:selected");
+        assert.equal(editor.getText(), "@\nΩ\n√\n@");
+        assert.ok(passes <= 1);
+        editor.undo();
+        assert.equal(editor.getText(), words.join("\n"));
+      } finally {
+        mainModule.customMAP = original;
+      }
+    });
+
     it("preserves every colon after the mapping delimiter", () => {
       lumine.config.set("word-map.customMAP", "clock:12:00, uri:https://example.test:8443/a");
       assert.deepEqual(mainModule.customMAP, {
