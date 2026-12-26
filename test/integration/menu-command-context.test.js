@@ -1,16 +1,18 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("node:path");
-const packageRoot = path.join(__dirname, "..");
+const packageRoot = path.join(__dirname, "../..");
 
 describe("word-map menu commands in captured presentation contexts", () => {
   let first, second, firstPane, notebook;
 
-  beforeEach(async () => {
-    jasmine.useRealClock();
+  beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      if (!jasmine.isSpy(lumine.shell[method])) spyOn(lumine.shell, method).and.resolveTo();
-    if (!jasmine.isSpy(lumine.application.openWindow))
-      spyOn(lumine.application, "openWindow").and.resolveTo();
-    jasmine.attachToDOM(lumine.workspace.getElement());
+      if (!(typeof lumine.shell[method]?.mock?.callCount === "function"))
+        t.mock.method(lumine.shell, method, async () => {});
+    if (!(typeof lumine.application.openWindow?.mock?.callCount === "function"))
+      t.mock.method(lumine.application, "openWindow", async () => {});
+    globalThis.attachToDOM(lumine.workspace.getElement());
     first = await lumine.workspace.open();
     firstPane = lumine.workspace.paneForItem(first);
     second = lumine.workspace.buildTextEditor();
@@ -36,15 +38,15 @@ describe("word-map menu commands in captured presentation contexts", () => {
     firstPane.activateItem(first);
     const button = extra.getDocument().createElement("button");
     extra.getElement().appendChild(button);
-    expect(lumine.workspace.getActiveTextEditor()).toBe(first);
+    assert.equal(lumine.workspace.getActiveTextEditor(), first);
 
     await lumine.commands.dispatch(button, "word-map:auto");
 
-    expect(lumine.commands.canDispatch(button, "word-map:auto")).toBe(false);
-    expect(second.getText()).toBe("sqrt");
+    assert.equal(lumine.commands.canDispatch(button, "word-map:auto"), false);
+    assert.equal(second.getText(), "sqrt");
     await lumine.commands.dispatch(second.getElement(), "word-map:auto");
-    expect(second.getText()).toBe("√");
-    expect(first.getText()).toBe("main");
+    assert.equal(second.getText(), "√");
+    assert.equal(first.getText(), "main");
   });
 
   it("does not forward a notebook button's mapping action into its embedded editor", async () => {
@@ -61,15 +63,15 @@ describe("word-map menu commands in captured presentation contexts", () => {
     firstPane.activate();
     firstPane.activateItem(first);
     const context = lumine.workspace.resolveCommandContext(button);
-    expect(context.editor).toBeUndefined();
-    expect(context.embeddedEditor).toBe(second);
-    expect(lumine.workspace.getActiveTextEditor()).toBe(first);
+    assert.equal(context.editor, undefined);
+    assert.equal(context.embeddedEditor, second);
+    assert.equal(lumine.workspace.getActiveTextEditor(), first);
 
     await lumine.commands.dispatch(button, "word-map:auto");
 
-    expect(lumine.commands.canDispatch(button, "word-map:auto")).toBe(false);
-    expect(second.getText()).toBe("sqrt");
-    expect(first.getText()).toBe("main");
+    assert.equal(lumine.commands.canDispatch(button, "word-map:auto"), false);
+    assert.equal(second.getText(), "sqrt");
+    assert.equal(first.getText(), "main");
   });
 
   it("does not select a shared main editor when the invoking presentation has no document", async () => {
@@ -78,11 +80,11 @@ describe("word-map menu commands in captured presentation contexts", () => {
     firstPane.activateItem(first);
     const button = extra.getDocument().createElement("button");
     extra.getElement().appendChild(button);
-    expect(lumine.workspace.getActiveTextEditor()).toBe(first);
+    assert.equal(lumine.workspace.getActiveTextEditor(), first);
 
     await lumine.commands.dispatch(button, "word-map:auto");
 
-    expect(second.getText()).toBe("sqrt");
-    expect(first.getText()).toBe("main");
+    assert.equal(second.getText(), "sqrt");
+    assert.equal(first.getText(), "main");
   });
 });

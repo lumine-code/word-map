@@ -1,17 +1,19 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Word Map logical selected lines", () => {
   let editor, element;
-  beforeEach(async () => {
+  beforeEach(async (t) => {
     for (const method of ["openPath", "openExternal", "openApplication", "showItemInFolder"])
-      spyOn(lumine.shell, method).and.resolveTo();
-    spyOn(lumine.application, "openWindow").and.resolveTo();
+      t.mock.method(lumine.shell, method, async () => {});
+    t.mock.method(lumine.application, "openWindow", async () => {});
     await lumine.packages.activatePackage("word-map");
     lumine.config.set("editor.softWrapMaxColumn", 4);
     editor = await lumine.workspace.open();
     element = lumine.views.getView(editor);
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     lumine.config.set("word-map.customMAP", "abcdefghijkl:Ω");
     lumine.config.set("word-map.silentQ", false);
-    spyOn(lumine.notifications, "addWarning");
+    t.mock.method(lumine.notifications, "addWarning", () => {});
   });
   afterEach(async () => {
     editor?.destroy();
@@ -22,27 +24,28 @@ describe("Word Map logical selected lines", () => {
       editor.setText("abcdefghijkl");
       editor.setSoftWrapped(true);
       editor.setEditorWidthInChars(4);
-      expect(editor.getSoftWrapColumn()).toBe(4);
+      assert.equal(editor.getSoftWrapColumn(), 4);
       editor.setSelectedBufferRange([
         [0, 0],
         [0, 12],
       ]);
-      expect(editor.getLastSelection().getScreenRange().isSingleLine()).toBe(false);
+      assert.equal(editor.getLastSelection().getScreenRange().isSingleLine(), false);
       editor.getBuffer().clearUndoStack();
       lumine.commands.dispatch(element, command);
-      expect(editor.getText()).toBe("Ω");
-      expect(lumine.notifications.addWarning).not.toHaveBeenCalled();
+      assert.equal(editor.getText(), "Ω");
+      assert.equal(lumine.notifications.addWarning.mock.callCount(), 0);
       editor.undo();
-      expect(editor.getText()).toBe("abcdefghijkl");
+      assert.equal(editor.getText(), "abcdefghijkl");
     });
   }
   it("retains the multiline rejection for two logical buffer lines", () => {
     editor.setText("abc\ndef");
     editor.selectAll();
     lumine.commands.dispatch(element, "word-map:selected");
-    expect(editor.getText()).toBe("abc\ndef");
-    expect(lumine.notifications.addWarning).toHaveBeenCalledOnceWith(
-      "The multiline selection is not supported",
+    assert.equal(editor.getText(), "abc\ndef");
+    assert.deepEqual(
+      lumine.notifications.addWarning.mock.calls.map((call) => call.arguments),
+      [["The multiline selection is not supported"]],
     );
   });
 });

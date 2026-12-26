@@ -1,8 +1,10 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("word-map", () => {
   let editor, editorElement, mainModule;
 
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.views.getView(lumine.workspace));
+    globalThis.attachToDOM(lumine.views.getView(lumine.workspace));
     editor = await lumine.workspace.open();
     editorElement = lumine.views.getView(editor);
 
@@ -19,12 +21,12 @@ describe("word-map", () => {
       .findCommands({ target: editorElement })
       .map((command) => command.name);
     for (const name of ["word-map:auto", "word-map:selected", "word-map:fixed-3"]) {
-      expect(commands).toContain(name);
+      assert.ok(commands.includes(name));
     }
   });
 
   it("adds a custom mapping and rejects duplicate triggers", async () => {
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     const add = async () => {
       await lumine.commands.dispatch(lumine.workspace.getElement(), "word-map:add-mapping");
       return lumine.workspace
@@ -35,15 +37,15 @@ describe("word-map", () => {
     const dialog = await add();
     await dialog.setValues({ trigger: "star", replacement: "★" });
     dialog.confirm();
-    expect(lumine.config.get("word-map.customMAP")).toBe("star:★");
+    assert.equal(lumine.config.get("word-map.customMAP"), "star:★");
     editor.setText("star");
     editor.selectAll();
     await lumine.commands.dispatch(editorElement, "word-map:selected");
-    expect(editor.getText()).toBe("★");
+    assert.equal(editor.getText(), "★");
     const again = await add();
     await again.setValues({ trigger: "star", replacement: "*" });
     again.confirm();
-    expect(lumine.config.get("word-map.customMAP")).toBe("star:★");
+    assert.equal(lumine.config.get("word-map.customMAP"), "star:★");
     await again.destroy();
   });
 
@@ -52,7 +54,7 @@ describe("word-map", () => {
       editor.setText("a");
       editor.setCursorBufferPosition([0, 1]);
       lumine.commands.dispatch(editorElement, "word-map:auto");
-      expect(editor.getText()).toBe("α");
+      assert.equal(editor.getText(), "α");
     });
 
     it("converts the selected text when the selection is not empty", () => {
@@ -62,14 +64,14 @@ describe("word-map", () => {
         [0, 4],
       ]);
       lumine.commands.dispatch(editorElement, "word-map:auto");
-      expect(editor.getText()).toBe("√");
+      assert.equal(editor.getText(), "√");
     });
 
     it("converts in both directions", () => {
       editor.setText("α");
       editor.setCursorBufferPosition([0, 1]);
       lumine.commands.dispatch(editorElement, "word-map:auto");
-      expect(editor.getText()).toBe("a");
+      assert.equal(editor.getText(), "a");
     });
 
     it("converts every cursor independently", () => {
@@ -77,7 +79,7 @@ describe("word-map", () => {
       editor.setCursorBufferPosition([0, 1]);
       editor.addCursorAtBufferPosition([1, 1]);
       lumine.commands.dispatch(editorElement, "word-map:auto");
-      expect(editor.getText()).toBe("α\nβ\n");
+      assert.equal(editor.getText(), "α\nβ\n");
     });
   });
 
@@ -86,7 +88,7 @@ describe("word-map", () => {
       editor.setText("x = sqrt");
       editor.setCursorBufferPosition([0, 8]);
       lumine.commands.dispatch(editorElement, "word-map:fixed-4");
-      expect(editor.getText()).toBe("x = √");
+      assert.equal(editor.getText(), "x = √");
     });
   });
 
@@ -99,23 +101,26 @@ describe("word-map", () => {
         [1, 1],
       ]);
       lumine.commands.dispatch(editorElement, "word-map:selected");
-      expect(editor.getText()).toBe("a\nb");
+      assert.equal(editor.getText(), "a\nb");
       const warnings = lumine.notifications
         .getNotifications()
         .filter((notification) => notification.getType() === "warning");
-      expect(warnings.length).toBe(1);
+      assert.equal(warnings.length, 1);
     });
   });
 
   describe("custom mapping", () => {
     it("preserves every colon after the mapping delimiter", () => {
       lumine.config.set("word-map.customMAP", "clock:12:00, uri:https://example.test:8443/a");
-      expect(mainModule.customMAP).toEqual({ clock: "12:00", uri: "https://example.test:8443/a" });
+      assert.deepEqual(mainModule.customMAP, {
+        clock: "12:00",
+        uri: "https://example.test:8443/a",
+      });
 
       editor.setText("clock");
       editor.selectAll();
       lumine.commands.dispatch(editorElement, "word-map:selected");
-      expect(editor.getText()).toBe("12:00");
+      assert.equal(editor.getText(), "12:00");
     });
 
     it("keeps trimming, empty values, duplicate overrides and malformed-entry handling", () => {
@@ -123,30 +128,30 @@ describe("word-map", () => {
         "word-map.customMAP",
         " ignored, ,  a : first , a: last , remove: , : empty ",
       );
-      expect(mainModule.customMAP).toEqual({ a: "last", remove: "", "": "empty" });
+      assert.deepEqual(mainModule.customMAP, { a: "last", remove: "", "": "empty" });
 
       editor.setText("remove");
       editor.selectAll();
       lumine.commands.dispatch(editorElement, "word-map:selected");
-      expect(editor.getText()).toBe("");
+      assert.equal(editor.getText(), "");
     });
 
     it("treats prototype property names as literal triggers", () => {
       lumine.config.set("word-map.customMAP", "__proto__:mapped, constructor:ctor, toString:text");
-      expect(Object.getPrototypeOf(mainModule.customMAP)).toBe(Object.prototype);
-      expect(Object.hasOwn(mainModule.customMAP, "__proto__")).toBe(true);
-      expect(mainModule.customMAP.constructor).toBe("ctor");
-      expect(mainModule.customMAP.toString).toBe("text");
+      assert.equal(Object.getPrototypeOf(mainModule.customMAP), Object.prototype);
+      assert.equal(Object.hasOwn(mainModule.customMAP, "__proto__"), true);
+      assert.equal(mainModule.customMAP.constructor, "ctor");
+      assert.equal(mainModule.customMAP.toString, "text");
 
       editor.setText("__proto__");
       editor.selectAll();
       lumine.commands.dispatch(editorElement, "word-map:selected");
-      expect(editor.getText()).toBe("mapped");
+      assert.equal(editor.getText(), "mapped");
     });
 
     it("extends and overrides the built-in mapping", () => {
       lumine.config.set("word-map.customMAP", "zz:ω, a:@");
-      expect(mainModule.customMAP).toEqual({ zz: "ω", a: "@" });
+      assert.deepEqual(mainModule.customMAP, { zz: "ω", a: "@" });
 
       editor.setText("zz");
       editor.setSelectedBufferRange([
@@ -154,30 +159,30 @@ describe("word-map", () => {
         [0, 2],
       ]);
       lumine.commands.dispatch(editorElement, "word-map:selected");
-      expect(editor.getText()).toBe("ω");
+      assert.equal(editor.getText(), "ω");
 
       editor.setText("a");
       editor.setCursorBufferPosition([0, 1]);
       lumine.commands.dispatch(editorElement, "word-map:auto");
-      expect(editor.getText()).toBe("@");
+      assert.equal(editor.getText(), "@");
     });
   });
 
   describe("unknown words", () => {
-    it("rejects selections longer than every dictionary key without reading text", () => {
+    it("rejects selections longer than every dictionary key without reading text", (t) => {
       editor.setText("x".repeat(10000));
       editor.selectAll();
-      const read = spyOn(editor.getLastSelection(), "getText").and.throwError(
-        "unbounded dictionary key",
-      );
+      const read = t.mock.method(editor.getLastSelection(), "getText", () => {
+        throw new Error("unbounded dictionary key");
+      });
       try {
-        expect(() => mainModule.convert({ target: editorElement })).not.toThrow();
-        expect(read).not.toHaveBeenCalled();
+        assert.doesNotThrow(() => mainModule.convert({ target: editorElement }));
+        assert.equal(read.mock.callCount(), 0);
       } finally {
-        read.and.callThrough();
+        read.mock.restore();
       }
-      expect(editor.getSelectedBufferRange().end.column).toBe(10000);
-      expect(editor.getText()).toBe("x".repeat(10000));
+      assert.equal(editor.getSelectedBufferRange().end.column, 10000);
+      assert.equal(editor.getText(), "x".repeat(10000));
     });
 
     it("retains complete custom keys longer than the built-in dictionary", () => {
@@ -186,7 +191,7 @@ describe("word-map", () => {
       editor.setText(key);
       editor.selectAll();
       mainModule.convert({ target: editorElement });
-      expect(editor.getText()).toBe("mapped");
+      assert.equal(editor.getText(), "mapped");
     });
     it("warns when the word has no mapping", () => {
       lumine.notifications.clear();
@@ -196,8 +201,8 @@ describe("word-map", () => {
         [0, 2],
       ]);
       lumine.commands.dispatch(editorElement, "word-map:selected");
-      expect(editor.getText()).toBe("qq");
-      expect(lumine.notifications.getNotifications().length).toBe(1);
+      assert.equal(editor.getText(), "qq");
+      assert.equal(lumine.notifications.getNotifications().length, 1);
     });
 
     it("stays silent in silent mode", () => {
@@ -209,7 +214,7 @@ describe("word-map", () => {
         [0, 2],
       ]);
       lumine.commands.dispatch(editorElement, "word-map:selected");
-      expect(lumine.notifications.getNotifications().length).toBe(0);
+      assert.equal(lumine.notifications.getNotifications().length, 0);
     });
   });
 });
